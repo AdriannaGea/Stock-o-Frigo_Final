@@ -48,6 +48,22 @@ public class HomeService {
     this.favoriteProductRepository = favoriteProductRepository;
   }
 
+  public void verifyUserAccessToHome(Long homeId) {
+    org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+    if (authentication == null || authentication.getName() == null) {
+      throw new org.springframework.security.access.AccessDeniedException("Non authentifié");
+    }
+    String email = authentication.getName();
+    User user = userRepository.findByEmail(email)
+            .orElseThrow(() -> new org.springframework.security.access.AccessDeniedException("Utilisateur introuvable"));
+    Home home = homeRepository.findById(homeId)
+            .orElseThrow(() -> new EntityNotFoundException("Ce foyer est introuvable."));
+    UserHome userHome = userHomeRepository.findByUserAndHome(user, home);
+    if (userHome == null) {
+      throw new org.springframework.security.access.AccessDeniedException("Vous n'avez pas accès à ce foyer.");
+    }
+  }
+
   public HomeDTO getHomeForUser(User user) {
     Home home =
         homeRepository

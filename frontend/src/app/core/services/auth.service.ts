@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 
 // RXJS imports
-import { Observable, tap, catchError, of, map } from 'rxjs';
+import { Observable, tap, catchError, of, map, throwError } from 'rxjs';
 
 // Local imports
 import { environment } from '../../../environments/environment';
@@ -125,6 +125,21 @@ export class AuthService {
     }
   }
 
+  getUserRoles(): string[] {
+    const token = this.getToken();
+    if (!token) return [];
+    try {
+      const decoded = jwtDecode<{ roles?: string[] }>(token);
+      return decoded.roles || [];
+    } catch {
+      return [];
+    }
+  }
+
+  hasRole(role: string): boolean {
+    return this.getUserRoles().includes(role);
+  }
+
   private normalizeUserResponse(u: unknown): UserProfile {
     if (u && typeof u === 'object') {
       const anyU = u as RawUserResponse;
@@ -168,6 +183,12 @@ export class AuthService {
     if (update.lastname != null) dto['lastName'] = update.lastname;
     if (update.email != null) dto['email'] = update.email;
     if (update.password && update.password.length > 0) {
+      // Validation de sécurité simple avant l'envoi
+      if (update.password !== update.confirmPassword) {
+        return throwError(
+          () => new Error('La confirmation du mot de passe ne correspond pas'),
+        );
+      }
       dto['newPassword'] = update.password;
       dto['confirmNewPassword'] = update.confirmPassword ?? update.password;
       if (update.currentPassword != null)

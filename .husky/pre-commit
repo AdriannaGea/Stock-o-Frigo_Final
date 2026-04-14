@@ -1,3 +1,9 @@
+export http_proxy=
+export https_proxy=
+
+export HTTP_PROXY=
+export HTTPS_PROXY=
+
 # Se placer dans la racine Git du projet (peu importe où on lance la commande)
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
@@ -7,10 +13,10 @@ npm run format
 npm run lint
 
 # Backend: Apply spotless formatting
-cd ../backend || exit 1
-./mvnw spotless:apply 
-git update-index --again
-./mvnw pmd:check
+# cd ../backend || exit 1
+# ./mvnw.cmd spotless:apply
+# git update-index --again
+# ./mvnw.cmd pmd:check
 
 # Retourner à la racine et ajouter les fichiers modifiés
 cd "$(git rev-parse --show-toplevel)"

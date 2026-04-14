@@ -4,9 +4,13 @@ import com.stockofrigo.backend.model.User;
 import com.stockofrigo.backend.repository.UserRepository;
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,10 +29,24 @@ public class UserService {
   }
 
   public UserDetails toUserDetails(User user) {
+    Set<String> roles = user.getAuthorities().stream()
+        .map(GrantedAuthority::getAuthority)
+        .collect(Collectors.toSet());
+    
+    // Si roles est vide, on ajoute au moins ROLE_USER par défaut
+    if (roles.isEmpty()) {
+      roles.add("ROLE_USER");
+    }
+    
+    // Sécurité : si le flag is_superuser est à true, on s'assure qu'il a ROLE_ADMIN
+    if (Boolean.TRUE.equals(user.getIs_superuser()) && !roles.contains("ROLE_ADMIN")) {
+      roles.add("ROLE_ADMIN");
+    }
+
     return org.springframework.security.core.userdetails.User.builder()
         .username(user.getEmail())
         .password(user.getPassword())
-        .authorities(Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")))
+        .authorities(roles.stream().map(SimpleGrantedAuthority::new).collect(Collectors.toList()))
         .build();
   }
 

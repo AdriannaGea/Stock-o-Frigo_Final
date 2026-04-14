@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 
 import { FavoritService } from './favorit.service';
+import { provideHttpClient } from '@angular/common/http';
 import {
-  HttpClientTestingModule,
   HttpTestingController,
+  provideHttpClientTesting,
 } from '@angular/common/http/testing';
 
 describe('FavoritService', () => {
@@ -11,12 +12,21 @@ describe('FavoritService', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
+    localStorage.setItem('homeID', '1');
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [FavoritService],
+      providers: [
+        FavoritService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     service = TestBed.inject(FavoritService);
     httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+    localStorage.clear();
   });
 
   it('should be created', () => {
@@ -40,18 +50,22 @@ describe('FavoritService', () => {
       ]);
     });
 
-    const req = httpMock.expectOne('https://api.example.com/data');
+    const req = httpMock.expectOne((req) =>
+      req.url.includes('/home/1/favorites'),
+    );
     expect(req.request.method).toBe('GET');
-    req.flush({
-      id: 1,
-      name: 'Test',
-      productId: 1,
-      brand: 'toto',
-      unit: 'string',
-      category: 'string',
-      limit: 1,
-      isCheck: true,
-      favorite: true,
-    });
+    req.flush([
+      {
+        id: 1,
+        name: 'Test',
+        productId: 1,
+        brand: 'toto',
+        unit: 'string',
+        category: 'string',
+        limit: 1,
+        isCheck: true,
+        favorite: true,
+      },
+    ]);
   });
 });

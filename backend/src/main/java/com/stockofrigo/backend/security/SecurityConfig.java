@@ -73,10 +73,8 @@ public class SecurityConfig {
                         "/swagger-ui/**",
                         "/swagger-ui.html")
                     .permitAll()
-                    .requestMatchers("/profile/**", "/api/profile/**", "/auth/me")
-                    .authenticated()
                     .anyRequest()
-                    .permitAll())
+                    .authenticated())
         .userDetailsService(customUserDetailsService)
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

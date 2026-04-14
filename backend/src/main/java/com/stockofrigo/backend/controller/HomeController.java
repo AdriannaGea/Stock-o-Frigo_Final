@@ -35,6 +35,7 @@ public class HomeController {
 
   @GetMapping("/{homeId}/users")
   public ResponseEntity<List<UserSimpleDTO>> getUsersHomeList(@PathVariable Long homeId) {
+    homeService.verifyUserAccessToHome(homeId);
     List<UserSimpleDTO> users = homeService.getUsersHomeList(homeId);
     if (users.isEmpty()) {
       return ResponseEntity.noContent().build();
@@ -45,6 +46,7 @@ public class HomeController {
   @PostMapping("/{homeId}/users")
   public ResponseEntity<HomeDTO> addUserInHome(
       @RequestBody UserEmailDTO userEmail, @PathVariable Long homeId) {
+    homeService.verifyUserAccessToHome(homeId);
     HomeDTO homeDTO = homeService.addUserInHome(homeId, userEmail.getUserEmail());
     return ResponseEntity.status(HttpStatus.CREATED).body(homeDTO);
   }
@@ -52,6 +54,7 @@ public class HomeController {
   @DeleteMapping("/{homeId}/users/{userId}")
   public ResponseEntity<HomeDTO> deleteUserFromHome(
       @PathVariable Long homeId, @PathVariable Long userId) {
+    homeService.verifyUserAccessToHome(homeId);
     HomeDTO homeDTO = homeService.deleteUserFromHome(homeId, userId);
     return ResponseEntity.status(HttpStatus.NO_CONTENT).body(homeDTO);
   }
@@ -62,6 +65,7 @@ public class HomeController {
       @PathVariable Long homeId,
       @PathVariable Long stockProductId,
       @RequestBody ChangeQuantityProductHomeDTO changeQuantityProductHomeDTO) {
+    homeService.verifyUserAccessToHome(homeId);
     HomeDTO homeDTO =
         homeService.updateProductQuantity(
             homeId, stockProductId, changeQuantityProductHomeDTO.getQuantity());
@@ -71,6 +75,7 @@ public class HomeController {
   @DeleteMapping("/{homeId}/products/query")
   public ResponseEntity<HomeDTO> deleteProductFromStock(
       @PathVariable Long homeId, @RequestParam List<Long> productIds) {
+    homeService.verifyUserAccessToHome(homeId);
     HomeDTO homeDTO = homeService.deleteProductFromStock(homeId, productIds);
     return ResponseEntity.ok(homeDTO);
   }
@@ -78,12 +83,14 @@ public class HomeController {
   @PostMapping("/{homeId}/products")
   public ResponseEntity<HomeDTO> addProductToStock(
       @PathVariable Long homeId, @RequestBody AddProductHomeDTO addProductHomeDTO) {
+    homeService.verifyUserAccessToHome(homeId);
     HomeDTO homeDTO = homeService.addProductToStock(homeId, addProductHomeDTO);
     return ResponseEntity.status(HttpStatus.CREATED).body(homeDTO);
   }
 
   @GetMapping("/{homeId}/products")
   public ResponseEntity<List<StockProductDTO>> getHomeProductsList(@PathVariable Long homeId) {
+    homeService.verifyUserAccessToHome(homeId);
     List<StockProductDTO> producs = homeService.getHomeProductsList(homeId);
     if (producs.isEmpty()) {
       return ResponseEntity.noContent().build();

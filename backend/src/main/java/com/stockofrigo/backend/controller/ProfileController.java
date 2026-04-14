@@ -26,22 +26,27 @@ public class ProfileController {
 
   private final UserService userService;
   private final JwtService jwtService;
+  private final UserProfileMapper mapper;
+  private final UserRepository userRepository;
 
-  @Autowired private UserProfileMapper mapper;
-
-  @Autowired private UserRepository userRepository;
-
-  public ProfileController(UserService userService, JwtService jwtService) {
+  public ProfileController(
+      UserService userService,
+      JwtService jwtService,
+      UserProfileMapper mapper,
+      UserRepository userRepository) {
     this.userService = userService;
     this.jwtService = jwtService;
+    this.mapper = mapper;
+    this.userRepository = userRepository;
   }
 
   private String getCurrentEmail() {
+    // Récupération de l'identité directement depuis le contexte de sécurité (Token JWT)
     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
     if (auth == null || auth.getName() == null) {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Utilisateur non authentifié");
     }
-    return auth.getName();
+    return auth.getName(); // L'email est extrait du token validé par le filtre
   }
 
   private UserProfileDTO toDto(User user) {
@@ -68,12 +73,22 @@ public class ProfileController {
 
   @PutMapping("/me")
   public ResponseEntity<UserProfileDTO> update(@RequestBody UserProfileUpdateDTO updateDTO) {
-    User user = userService.getByEmailOrThrow(getCurrentEmail());
+    String currentEmail = getCurrentEmail();
+    User user = userService.getByEmailOrThrow(currentEmail);
 
-    mapper.updateEntityFromDto(updateDTO, user);
-    userRepository.save(user);
+    // Update profile
+    user = userService.updateProfile(user, updateDTO.getFirstName(), updateDTO.getLastName(), updateDTO.getEmail());
 
-    return ResponseEntity.ok(mapper.toDto(user));
+    // Update password if provided
+    if (updateDTO.getNewPassword() != null && !updateDTO.getNewPassword().isBlank()) {
+      if (!updateDTO.getNewPassword().equals(updateDTO.getConfirmNewPassword())) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "La confirmation du mot de passe ne correspond pas");
+      }
+      userService.changePassword(user, updateDTO.getCurrentPassword(), updateDTO.getNewPassword());
+    }
+
+    return ResponseEntity.ok(toDto(user));
   }
 
   // Alias for PUT /profile or PUT /api/profile without /me
